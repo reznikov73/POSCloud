@@ -122,3 +122,53 @@ func TestSyncTombstoneKeepsChangedFile(t *testing.T) {
 		t.Fatal("правка потерялась: конфликтная копия не создана")
 	}
 }
+
+// TestSyncMassTombstoneGuardPreservesLocalFiles — при первом синке (ServerVersion=0)
+// массовые старые надгробия (>= 10 совпадающих локальных файлов) не стирают
+// папку пользователя после переустановки клиента.
+func TestSyncMassTombstoneGuardPreservesLocalFiles(t *testing.T) {
+	dir := t.TempDir()
+	var changes []ManifestFile
+	for i := 0; i < 12; i++ {
+		name := filepath.ToSlash(filepath.Join("POSTerminal", "file-"+strconv.Itoa(i)+".txt"))
+		data := []byte("important data " + strconv.Itoa(i))
+		sum := sha256.Sum256(data)
+		hash := hex.EncodeToString(sum[:])
+		full := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		changes = append(changes, ManifestFile{
+			Name:    name,
+			Size:    int64(len(data)),
+			Hash:    hash,
+			Version: int64(i + 1),
+			Deleted: true,
+		})
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/changes", func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"version": 12, "changes": changes})
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	u, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(u.Port())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewSyncer(Config{Host: "127.0.0.1", Port: port, Dir: dir, Token: "t", RulesFree: true}, nil, nil)
+	s.SyncOnce(false)
+	for i := 0; i < 12; i++ {
+		full := filepath.Join(dir, "POSTerminal", "file-"+strconv.Itoa(i)+".txt")
+		if _, err := os.Stat(full); err != nil {
+			t.Fatalf("локальный файл %s был удалён несмотря на защиту: %v", full, err)
+		}
+	}
+}

@@ -309,6 +309,26 @@ func (s *authStore) userIndexLocked(id string) int {
 }
 
 // findUserByToken возвращает userID и tokenID по предъявленному токену.
+// tokenName возвращает имя устройства по ID пользователя и ID токена ("" если не найдено).
+func (s *authStore) tokenName(uid, tokenID string) string {
+	if uid == "" || tokenID == "" {
+		return ""
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for ui := range s.users {
+		if s.users[ui].ID != uid {
+			continue
+		}
+		for ti := range s.users[ui].Tokens {
+			if s.users[ui].Tokens[ti].ID == tokenID {
+				return strings.TrimSpace(s.users[ui].Tokens[ti].Name)
+			}
+		}
+	}
+	return ""
+}
+
 func (s *authStore) findUserByToken(tok string) (string, string, bool) {
 	h := hashToken(tok)
 	s.mu.Lock()
@@ -554,10 +574,18 @@ func (s *authStore) get(id string) (User, bool) {
 
 type ctxKey string
 
-const userCtxKey ctxKey = "poscloudUserID"
+const (
+	userCtxKey   ctxKey = "poscloudUserID"
+	deviceCtxKey ctxKey = "poscloudDeviceName"
+)
 
 func contextWithUser(r *http.Request, uid string) context.Context {
 	return context.WithValue(r.Context(), userCtxKey, uid)
+}
+
+func contextWithUserAndDevice(r *http.Request, uid, device string) context.Context {
+	ctx := context.WithValue(r.Context(), userCtxKey, uid)
+	return context.WithValue(ctx, deviceCtxKey, device)
 }
 
 // userIDFromCtx возвращает id пользователя из контекста запроса ("" если нет).
@@ -566,6 +594,23 @@ func userIDFromCtx(r *http.Request) string {
 		return v
 	}
 	return ""
+}
+
+// deviceNameFromCtx возвращает имя токена/устройства из контекста запроса ("" если нет).
+func deviceNameFromCtx(r *http.Request) string {
+	if v, ok := r.Context().Value(deviceCtxKey).(string); ok {
+		return v
+	}
+	return ""
+}
+
+// whoLabel возвращает строку для журнала: "uid (Имя устройства)" или просто "uid".
+func whoLabel(r *http.Request) string {
+	uid := userIDFromCtx(r)
+	if dev := strings.TrimSpace(deviceNameFromCtx(r)); dev != "" {
+		return uid + " (" + dev + ")"
+	}
+	return uid
 }
 
 func tokenFromRequest(r *http.Request) string {
@@ -597,11 +642,12 @@ func (a *App) withAuth(next http.Handler) http.Handler {
 			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "требуется токен (Authorization: Bearer ...)"})
 			return
 		}
-		uid, _, ok := a.auth.findUserByToken(tok)
+		uid, tokenID, ok := a.auth.findUserByToken(tok)
 		if !ok {
 			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "неверный или отозванный токен"})
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(contextWithUser(r, uid)))
+		dev := a.auth.tokenName(uid, tokenID)
+		next.ServeHTTP(w, r.WithContext(contextWithUserAndDevice(r, uid, dev)))
 	})
 }

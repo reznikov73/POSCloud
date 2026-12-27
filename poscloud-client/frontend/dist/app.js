@@ -326,7 +326,13 @@ const folderModes = [
   { id: "down", title: "Только получать" },
   { id: "off", title: "Не синхронизировать" },
 ];
-function syncStatusOf(n) {
+function syncStatusOf(n, free) {
+  if (free) {
+    if (n.files > 0 && n.local) return { text: "На сервере и здесь", cls: "okk" };
+    if (n.files > 0 && !n.local) return { text: "Будет скачана", cls: "" };
+    if (n.local && n.locFiles > 0) return { text: "Только здесь (выгрузится)", cls: "pend" };
+    return { text: "Синхронизируется", cls: "okk" };
+  }
   if (n.onlyRule) return { text: "Правило без папки", cls: "offf" };
   if (n.new) return { text: "Новая — выберите режим", cls: "pend" };
   if (n.mode === "off") return { text: n.local ? "Есть на этом ПК" : "Не синхронизируется", cls: "offf" };
@@ -340,15 +346,20 @@ async function renderSync() {
   if (!box) return;
   const free = await call("RulesFreeEnabled");
   if ($("rulesFree")) $("rulesFree").checked = !!free;
-  if (free) {
-    box.innerHTML = '<div class="empty">режим «без правил»: синхронизируется всё в обе стороны</div>';
-    return;
-  }
   const tree = await call("ServerFolders");
-  const rows = Array.isArray(tree) ? tree : [];
+  const rows = (Array.isArray(tree) ? tree : []).filter((n) => !free || !n.onlyRule);
   box.innerHTML = "";
+  if (free) {
+    const note = document.createElement("div");
+    note.className = "sync-free-note";
+    note.textContent = "Режим «Без правил» включён: все папки ниже синхронизируются в обе стороны.";
+    box.appendChild(note);
+  }
   if (!rows.length) {
-    box.innerHTML = '<div class="empty">' + (Array.isArray(tree) ? "папок пока нет" : "не удалось получить список с сервера (нет связи?)") + "</div>";
+    const em = document.createElement("div");
+    em.className = "empty";
+    em.textContent = Array.isArray(tree) ? "папок пока нет" : "не удалось получить список с сервера (нет связи?)";
+    box.appendChild(em);
     return;
   }
   rows.forEach((n) => {
@@ -360,7 +371,7 @@ async function renderSync() {
     nm.title = "всё внутри папки синхронизируется по её режиму";
     const meta = document.createElement("span");
     meta.className = "sync-meta";
-    if (n.onlyRule) {
+    if (!free && n.onlyRule) {
       meta.textContent = "правило";
     } else if (n.files > 0) {
       meta.textContent = n.files + " ф. · " + fmtSize(n.bytes);
@@ -369,7 +380,7 @@ async function renderSync() {
     } else {
       meta.textContent = "папка";
     }
-    const stt = syncStatusOf(n);
+    const stt = syncStatusOf(n, free);
     const badge = document.createElement("span");
     badge.className = "sync-status " + stt.cls;
     badge.textContent = stt.text;
@@ -378,11 +389,15 @@ async function renderSync() {
     row.appendChild(badge);
     const sel = document.createElement("select");
     sel.className = "rule-mode";
+    if (free) {
+      sel.disabled = true;
+      sel.title = "Снимите «Без правил», чтобы менять режим отдельных папок";
+    }
     folderModes.forEach((m) => {
       const o = document.createElement("option");
       o.value = m.id;
       o.textContent = m.title;
-      if (m.id === (n.rule || n.mode)) o.selected = true;
+      if (m.id === (free ? "both" : (n.rule || n.mode))) o.selected = true;
       sel.appendChild(o);
     });
     sel.addEventListener("change", async () => {
@@ -405,7 +420,7 @@ async function renderSync() {
       await renderSync();
     });
     row.appendChild(sel);
-    if (n.local && n.mode === "off") {
+    if (!free && n.local && n.mode === "off") {
       const clr = document.createElement("button");
       clr.className = "del";
       clr.textContent = "Освободить место";
@@ -429,7 +444,7 @@ async function renderSync() {
         await renderSync();
       });
       row.appendChild(rm);
-    } else {
+    } else if (!free) {
       const del = document.createElement("button");
       del.className = "del";
       del.textContent = "Удалить с сервера";

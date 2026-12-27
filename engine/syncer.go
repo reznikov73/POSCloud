@@ -672,6 +672,28 @@ func (s *Syncer) SyncOnce(verbose bool) {
 		names[n] = true
 	}
 
+	// Защита от массового удаления при первом синке (например, после переустановки
+	// клиента поверх существующей папки, когда на сервере остались старые «надгробия»).
+	// Одиночные/мелкие удаления (как повторно появившиеся скриншоты) работают как раньше.
+	massTombstoneGuard := false
+	if st.ServerVersion == 0 {
+		tombLocalHits := 0
+		for name := range names {
+			ls, hasLocal := local[name]
+			cs, hasSrv := srv[name]
+			if !hasLocal || !hasSrv || !cs.Deleted || cs.Dir {
+				continue
+			}
+			if cs.Hash != "" && ls.Hash == cs.Hash {
+				tombLocalHits++
+			}
+		}
+		if tombLocalHits >= 10 {
+			massTombstoneGuard = true
+			s.log(fmt.Sprintf("защита от массового удаления: при первом синке найдено %d локальных файлов со старыми удалениями на сервере — файлы сохранены", tombLocalHits))
+		}
+	}
+
 	next := State{ServerVersion: st.ServerVersion, Files: map[string]StateFile{}}
 	up, down, del, skipped := 0, 0, 0, 0
 	// события об изменениях собираются за цикл и отдаются одной пачкой
@@ -733,6 +755,11 @@ func (s *Syncer) SyncOnce(verbose bool) {
 				// опять перенёс снимок экрана в папку). Удаляем без конфликтной
 				// копии: иначе файл вернулся бы на все устройства.
 				sameAsDeleted := (hasState && ls.Hash == ss.Hash) || (cs.Hash != "" && ls.Hash == cs.Hash)
+				if massTombstoneGuard && !hasState && sameAsDeleted {
+					carry()
+					skipped++
+					continue
+				}
 				if sameAsDeleted {
 					_ = os.Remove(LocalPath(dir, name))
 					PruneEmptyDirs(dir, LocalPath(dir, name))

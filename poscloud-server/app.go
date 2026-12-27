@@ -804,7 +804,7 @@ func (a *App) serverMux() *http.ServeMux {
 		gcBlocks(dir, &m)
 		a.notifyVersion(userIDFromCtx(r), ver)
 		a.mu.Unlock()
-		a.log(fmt.Sprintf("принят файл %s (%d байт) от пользователя %s", clean, n, userIDFromCtx(r)))
+		a.log(fmt.Sprintf("принят файл %s (%d байт) от %s", clean, n, whoLabel(r)))
 		writeJSON(w, 200, map[string]any{"name": clean, "size": sz, "mtime": mt, "hash": hash, "version": ver})
 	})
 	mux.HandleFunc("GET /download", func(w http.ResponseWriter, r *http.Request) {
@@ -845,7 +845,7 @@ func (a *App) serverMux() *http.ServeMux {
 		transfers.begin(clean, "down", fi.Size())
 		defer transfers.end(clean)
 		w.Header().Set("Content-Disposition", "attachment; filename=\""+clean+"\"")
-		a.log(fmt.Sprintf("отдан файл %s пользователю %s", clean, userIDFromCtx(r)))
+		a.log(fmt.Sprintf("отдан файл %s для %s", clean, whoLabel(r)))
 		_, _ = io.Copy(&countingWriter{w: w, fn: func(n int64) { transfers.add(clean, n) }}, f)
 	})
 	mux.HandleFunc("DELETE /delete", func(w http.ResponseWriter, r *http.Request) {
@@ -878,7 +878,7 @@ func (a *App) serverMux() *http.ServeMux {
 		target := filepath.Join(dir, filepath.FromSlash(clean))
 		_ = os.Remove(target)
 		pruneEmptyDirs(dir, target)
-		a.log("удалён " + clean + " (пользователь " + userIDFromCtx(r) + ")")
+		a.log("удалён " + clean + " (" + whoLabel(r) + ")")
 		writeJSON(w, 200, map[string]any{"deleted": clean, "version": ver})
 	})
 	// POST /mkdir — зарегистрировать папку (в т.ч. пустую) в манифесте.
@@ -907,7 +907,7 @@ func (a *App) serverMux() *http.ServeMux {
 			if fi, statErr := os.Stat(target); statErr == nil && !fi.IsDir() && fi.Size() == 0 {
 				_ = os.Remove(target)
 			}
-			a.log("отмечена папка " + clean + " (пользователь " + userIDFromCtx(r) + ")")
+			a.log("отмечена папка " + clean + " (" + whoLabel(r) + ")")
 		}
 		writeJSON(w, 200, map[string]any{"name": clean, "version": ver})
 	})
@@ -954,7 +954,7 @@ func (a *App) serverMux() *http.ServeMux {
 		a.mu.Unlock()
 		sort.Slice(ch, func(i, j int) bool { return ch[i].Version < ch[j].Version })
 		if len(ch) > 0 {
-			a.log(fmt.Sprintf("изменения для %s: файлов %d (версия %d)", userIDFromCtx(r), len(ch), ver))
+			a.log(fmt.Sprintf("изменения для %s: файлов %d (версия %d)", whoLabel(r), len(ch), ver))
 		}
 		writeJSON(w, 200, map[string]any{"version": ver, "changes": ch})
 	})
@@ -1166,7 +1166,7 @@ func (a *App) serverMux() *http.ServeMux {
 		gcBlocks(dir, &m)
 		a.notifyVersion(userIDFromCtx(r), ver)
 		a.mu.Unlock()
-		a.log(fmt.Sprintf("собран файл %s (%d байт, блоков %d) от пользователя %s", clean, sz, len(req.Blocks), userIDFromCtx(r)))
+		a.log(fmt.Sprintf("собран файл %s (%d байт, блоков %d) от %s", clean, sz, len(req.Blocks), whoLabel(r)))
 		writeJSON(w, 200, map[string]any{"name": clean, "size": sz, "mtime": mt, "hash": hash, "version": ver})
 	})
 	// --- push (SSE): поток изменений для клиента ---
