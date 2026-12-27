@@ -54,7 +54,7 @@
         </div>
         <div class="client-actions">
           <button class="btn small" id="srvCopyAddr" disabled>Копировать адрес</button>
-          <button class="btn small primary" id="srvPairBtn" disabled>Код подключения</button>
+          <button class="btn small primary" id="srvPairBtn" disabled>Подключить устройство</button>
         </div>
       </div>
 
@@ -152,19 +152,19 @@
       <div class="card">
         <div class="card-title">Пользователь: <span id="filesUser">не выбран</span></div>
         <div class="row-btns" id="uActions" style="margin-top:0">
-          <button class="btn primary" id="uPair" disabled>Код для телефона</button>
+          <button class="btn primary" id="uPair" disabled>Подключить устройство</button>
           <button class="btn" id="uToken" disabled>Новый токен</button>
           <button class="btn" id="uToggle" disabled>Отключить</button>
           <button class="btn warn" id="uDelete" disabled>Удалить</button>
         </div>
         <div id="uPairBox" class="pair-inline" hidden>
           <div class="pair-inline-head">
-            <div class="card-title">Код подключения: <span id="uPairUser"></span></div>
+            <div class="card-title" id="uPairHeadTitle">Подключить устройство: <span id="uPairUser"></span></div>
             <button class="btn small ghost" id="uPairClose" title="Скрыть">✕</button>
           </div>
           <div class="qr-box">
             <img id="uPairQr" class="qr-img" alt="QR-код подключения"/>
-            <div class="qr-hint">Отсканируйте телефоном или скопируйте код</div>
+            <div class="qr-hint">Один код подходит для Windows, Linux и Android — отсканируйте QR или скопируйте строку</div>
           </div>
           <textarea id="uPairCode" class="pair-code" readonly spellcheck="false"></textarea>
           <div class="row-btns">
@@ -301,8 +301,8 @@
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pairTitle">
     <div class="modal-head">
       <div>
-        <div class="card-title" id="pairTitle">Код подключения</div>
-        <div class="hint-muted">Одноразовый код для нового клиента. Действует 10 минут.</div>
+        <div class="card-title" id="pairTitle">Подключить устройство</div>
+        <div class="hint-muted">Один одноразовый код для Windows, Linux и Android. Действует 10 минут.</div>
       </div>
       <button class="btn small ghost" id="pairClose" title="Закрыть">✕</button>
     </div>

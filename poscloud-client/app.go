@@ -363,16 +363,29 @@ func (a *App) PairConnection(rawCode string) ClientState {
 		_ = configureTLS("")
 	}
 
-	deviceName := strings.TrimSpace(info.DeviceName)
-	if deviceName == "" {
-		deviceName, _ = os.Hostname()
-	}
-	res, err := pairConnection(baseURL(info.Host, info.Port, info.TLS), info.Code, deviceName)
-	if err != nil {
-		restoreTLS()
-		st := a.GetClientState()
-		st.Error = err.Error()
-		return st
+	var finalToken string
+	if info.Code != "" {
+		deviceName := strings.TrimSpace(info.DeviceName)
+		if deviceName == "" {
+			deviceName, _ = os.Hostname()
+		}
+		res, err := pairConnection(baseURL(info.Host, info.Port, info.TLS), info.Code, deviceName)
+		if err != nil {
+			restoreTLS()
+			st := a.GetClientState()
+			st.Error = err.Error()
+			return st
+		}
+		finalToken = res.Token
+	} else {
+		// Ссылка с постоянным токеном устройства (legacy / QR токена): проверяем связь до сохранения.
+		if msg := testConnection(info.Host, info.Port, info.Token, info.TLS); !strings.HasPrefix(msg, "OK:") {
+			restoreTLS()
+			st := a.GetClientState()
+			st.Error = "Проверка токена не прошла: " + msg
+			return st
+		}
+		finalToken = info.Token
 	}
 
 	a.mu.Lock()
@@ -380,12 +393,16 @@ func (a *App) PairConnection(rawCode string) ClientState {
 	a.port = info.Port
 	a.tls = info.TLS
 	a.tlsFingerprint = info.Fingerprint
-	a.token = res.Token
+	a.token = finalToken
 	a.mu.Unlock()
 	a.syn.ResetAuthBackoff()
 	a.syn.Update(a.syncConfig())
 	a.persistConfig()
-	a.log("подключение по коду: сервер " + baseURL(info.Host, info.Port, info.TLS))
+	if info.Code != "" {
+		a.log("подключение по одноразовому коду: сервер " + baseURL(info.Host, info.Port, info.TLS))
+	} else {
+		a.log("подключение по постоянному токену: сервер " + baseURL(info.Host, info.Port, info.TLS))
+	}
 	st := a.GetClientState()
 	st.Error = ""
 	return st

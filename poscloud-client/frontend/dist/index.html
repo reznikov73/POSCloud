@@ -71,16 +71,20 @@
             <button class="btn ghost" id="cliPaste">Вставить из буфера</button>
             <button class="btn ghost" id="cliPairFile">Из файла…</button>
           </div>
-          <div class="hint-muted">Скопируйте код в окне сервера: «Код подключения».</div>
+          <div class="hint-muted">На сервере нажмите <b>«Подключить устройство»</b> (поддерживаются и одноразовые коды, и ссылки с токеном).</div>
+          <div class="hint-muted" id="cliPairSteps"></div>
         </div>
-        <div class="inline-2">
-          <label class="field"><span>Адрес сервера</span><input id="cliHostInput" type="text" value="localhost" placeholder="IP или домен"/></label>
-          <label class="field"><span>Порт</span><input id="cliPortInput" type="number" min="1" max="65535" value="8090"/></label>
-        </div>
-        <label class="autostart"><input type="checkbox" id="cliTLS"/><span>HTTPS (TLS)</span></label>
-        <label class="field"><span>Отпечаток сертификата (SHA-256)</span><input id="cliFingerprintInput" type="text" placeholder="AA:BB:CC:... (из окна сервера)"/></label>
-        <label class="field"><span>Токен доступа</span><input id="cliTokenInput" type="text" placeholder="pcs_... (получить в окне сервера)"/></label>
-        <label class="field field-narrow"><span>Интервал опроса (сек)</span><input id="cliIntInput" type="number" min="1" value="3"/></label>
+        <details class="manual-details" id="cliManualDetails">
+          <summary>Ручная настройка / Дополнительно</summary>
+          <div class="inline-2" style="margin-top:8px">
+            <label class="field"><span>Адрес сервера</span><input id="cliHostInput" type="text" value="localhost" placeholder="IP или домен"/></label>
+            <label class="field"><span>Порт</span><input id="cliPortInput" type="number" min="1" max="65535" value="8090"/></label>
+          </div>
+          <label class="autostart"><input type="checkbox" id="cliTLS"/><span>HTTPS (TLS)</span></label>
+          <label class="field"><span>Отпечаток сертификата (SHA-256)</span><input id="cliFingerprintInput" type="text" placeholder="AA:BB:CC:... (из окна сервера)"/></label>
+          <label class="field"><span>Токен доступа</span><input id="cliTokenInput" type="text" placeholder="pcs_... (получить в окне сервера)"/></label>
+          <label class="field field-narrow"><span>Интервал опроса (сек)</span><input id="cliIntInput" type="number" min="1" value="3"/></label>
+        </details>
         <label class="field"><span>Папка синхронизации</span>
           <div class="inline"><input id="cliDirInput" type="text" placeholder="C:\Users\...\POSCloud\sync"/>
           <button class="btn small" id="cliPick">…</button></div>

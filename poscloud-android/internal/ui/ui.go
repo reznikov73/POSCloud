@@ -334,7 +334,7 @@ func Build(ctrl *client.Controller, w fyne.Window) *State {
 	pairBtn := widget.NewButtonWithIcon("Подключиться по коду", theme.LoginIcon(), func() {
 		code := strings.TrimSpace(ui.pairEntry.Text)
 		if code == "" {
-			dialog.ShowInformation("Код подключения", "Вставьте код, выданный сервером POSCloud (кнопка «Код подключения» в окне сервера), или отсканируйте его камерой.", w)
+			dialog.ShowInformation("Подключить устройство", "Вставьте одноразовый код из окна POSCloud Server (кнопка «Подключить устройство» — одна для ПК и Android) или отсканируйте QR-код камерой.", w)
 			return
 		}
 		ui.pairConnect(ctrl, code)

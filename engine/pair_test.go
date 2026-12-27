@@ -30,6 +30,8 @@ func TestParseConnectionCode(t *testing.T) {
 		{name: "bad port", raw: "poscloud://connect?v=1&host=x&port=0&code=x", bad: true},
 		{name: "missing host", raw: "poscloud://connect?v=1&port=1&code=x", bad: true},
 		{name: "tls without fp", raw: "poscloud://connect?v=1&host=x&port=1&tls=1&code=x", bad: true},
+		{name: "missing code and token", raw: "poscloud://connect?v=1&host=x&port=8090&tls=0", bad: true},
+		{name: "permanent token link", raw: "poscloud://connect?v=1&host=10.0.0.2&port=8090&tls=1&fp=AABB&token=pcs_tok123&name=PC", want: ConnectionInfo{Host: "10.0.0.2", Port: 8090, TLS: true, Fingerprint: "AABB", Token: "pcs_tok123", DeviceName: "PC"}},
 		{name: "missing code", raw: "poscloud://connect?v=1&host=x&port=1", bad: true},
 	}
 	for _, tc := range cases {

@@ -160,14 +160,30 @@ $("cliPairFile").addEventListener("click", async () => {
 });
 $("cliPair").addEventListener("click", async () => {
   const code = $("cliPairCode").value.trim();
-  if (!code) { flash("Вставьте код подключения", false); return; }
+  const steps = $("cliPairSteps");
+  if (!code) { flash("Вставьте код с кнопки «Подключить устройство»", false); return; }
+  if (steps) steps.textContent = "Проверяю код и подключаюсь к серверу…";
   $("cliPair").disabled = true;
   const st = await call("PairConnection", code);
   $("cliPair").disabled = false;
-  if (!st) { flash("Не удалось выполнить подключение", false); return; }
+  if (!st) {
+    if (steps) steps.textContent = "✕ Не удалось выполнить подключение.";
+    flash("Не удалось выполнить подключение", false);
+    return;
+  }
   seeded = false;
   renderClient(st);
-  if (st.error) { flash(st.error, false); return; }
+  if (st.error) {
+    if (steps) steps.textContent = "✕ " + st.error;
+    const det = $("cliManualDetails");
+    if (det) det.open = true;
+    flash(st.error, false);
+    return;
+  }
+  const usedToken = /[?&]token=/.test(code) && !/[?&]code=/.test(code);
+  if (steps) steps.textContent = usedToken
+    ? "✓ Ссылка с токеном принята  →  ✓ Настройки сохранены"
+    : "✓ Одноразовый код принят  →  ✓ Сервер подтвердил подключение";
   $("cliPairCode").value = "";
   flash("Подключено: " + (st.serverURL || ""), true);
 });

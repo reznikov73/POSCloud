@@ -355,9 +355,11 @@ async function showTokenQR(t) {
   }
   const code = "poscloud://connect?" + q.toString();
 
+  if ($("uPairHeadTitle")) $("uPairHeadTitle").firstChild.textContent = "⚠ Постоянный токен: ";
   $("uPairUser").textContent = (selectedUser ? selectedUser.name : "") + " · " + (t.name || "Устройство");
   $("uPairCode").value = code;
-  $("uPairExpiry").textContent = "Токен устройства «" + (t.name || "Устройство") + "» — постоянный, не одноразовый";
+  $("uPairExpiry").className = "hint-muted pair-warn-text";
+  $("uPairExpiry").textContent = "Постоянный токен устройства «" + (t.name || "Устройство") + "» — не пересылайте в чатах. Для нового устройства нажмите «Подключить устройство» выше (одноразовый код на 10 мин).";
   box.hidden = false;
 
   const qr = await call("QRForConnectionCode", code);
@@ -414,7 +416,7 @@ function renderTokens(tokens) {
       });
       // QR с уже выданным токеном: телефон подключается к этому же устройству,
       // токен НЕ перевыпускается — старое подключение продолжает работать.
-      const qrBtn = tokenButton("QR", "btn small", () => showTokenQR(t));
+      const qrBtn = tokenButton("QR токена", "btn small", () => showTokenQR(t));
       tokTd.append(val, eye, copy, qrBtn);
     } else {
       const val = document.createElement("span");
@@ -480,9 +482,11 @@ async function showUserPair() {
     $("uPairCode").value = "";
     return;
   }
+  if ($("uPairHeadTitle")) $("uPairHeadTitle").firstChild.textContent = "Подключить устройство: ";
   $("uPairUser").textContent = res.userName || selectedUser.name;
   $("uPairCode").value = res.code || "";
-  $("uPairExpiry").textContent = "Действует до " + (res.expiresAt || "—") + " (одноразовый)";
+  $("uPairExpiry").className = "hint-muted";
+  $("uPairExpiry").textContent = "Одноразовый код (Windows / Linux / Android). Действует до " + (res.expiresAt || "—") + ".";
   box.hidden = false;
 
   const qr = await call("QRForConnectionCode", res.code || "");

@@ -25,6 +25,7 @@ type ConnectionInfo struct {
 	TLS         bool
 	Fingerprint string
 	Code        string
+	Token       string // задан только для legacy-ссылки с постоянным токеном устройства
 	DeviceName  string
 }
 
@@ -73,14 +74,15 @@ func ParseConnectionCode(raw string) (ConnectionInfo, error) {
 		return ConnectionInfo{}, fmt.Errorf("для TLS в коде нужен отпечаток сертификата")
 	}
 	code := strings.TrimSpace(q.Get("code"))
-	if code == "" {
-		return ConnectionInfo{}, fmt.Errorf("в коде нет одноразового секрета")
+	token := strings.TrimSpace(q.Get("token"))
+	if code == "" && token == "" {
+		return ConnectionInfo{}, fmt.Errorf("в коде нет одноразового секрета (code=) или токена (token=) — нажмите «Подключить устройство» на сервере")
 	}
 	deviceName := strings.TrimSpace(q.Get("name"))
 	if r := []rune(deviceName); len(r) > 80 {
 		deviceName = string(r[:80])
 	}
-	return ConnectionInfo{Host: host, Port: port, TLS: tlsOn, Fingerprint: fp, Code: code, DeviceName: deviceName}, nil
+	return ConnectionInfo{Host: host, Port: port, TLS: tlsOn, Fingerprint: fp, Code: code, Token: token, DeviceName: deviceName}, nil
 }
 
 // Pair обменивает одноразовый код подключения на обычный токен устройства.
