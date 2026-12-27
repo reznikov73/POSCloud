@@ -93,6 +93,11 @@ func refreshStorage(ctrl *client.Controller, ui *State, force bool) {
 	})
 	go func() {
 		st := ctrl.StorageStats()
+		// Горутина может пережить окно: приложение закрыли, а в тестах драйвер
+		// остановился, пока шли расчёты. fyne.Do тогда паникует, а шейпер текста
+		// падает от гонки (см. комментарий у refreshFolders и условие в Build).
+		// Гасим только эту панику: при закрытии цифры всё равно никому не нужны.
+		defer func() { _ = recover() }()
 		fyne.Do(func() {
 			ui.storageLast = &st
 			ui.btnStorage.Enable()

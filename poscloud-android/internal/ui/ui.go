@@ -1177,6 +1177,10 @@ func refreshFolders(ctrl *client.Controller, ui *State) {
 	ui.foldersState.SetText("Загрузка…")
 	go func() {
 		nodes, err := ctrl.ServerFolders()
+		// Та же защита, что и в refreshStorage: горутина может пережить окно
+		// (приложение закрыли, в тестах драйвер остановился — TestAdvancedCollapsed
+		// сознательно строит интерфейс с токеном), тогда fyne.Do паникует.
+		defer func() { _ = recover() }()
 		fyne.Do(func() {
 			ui.btnRefreshFld.Enable()
 			if err != nil {
